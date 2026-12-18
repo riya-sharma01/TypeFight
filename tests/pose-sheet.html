@@ -1,0 +1,13 @@
+<!doctype html><body style="margin:0;background:#1a2036"><canvas id=c width=1800 height=720></canvas>
+<script src="../js/fighter.js"></script><script>
+var F=TF.Fighter.Fighter, ctx=document.getElementById('c').getContext('2d');
+var cells=[['idle',0],['jab',96],['cross',125],['strong',225],['strong',310],['slam',400],['hit',60],['hitStrong',90],['hitBody',70],['block',200],['stagger',100],['ko',560],['ko',1400],['koBoss',1300],['koBoss',3000],['victory',700],['roar',900],['entrance',500]];
+cells.forEach(function(c,i){
+  var look = (i%3==2||c[0]=='koBoss'||c[0]=='roar'||c[0]=='entrance')?'finalboss':(i%2?'champion':'player');
+  var f=new F(look,1); f.t=0; f.x=100+(i%9)*195; f.groundY=300+Math.floor(i/9)*360;
+  if(c[0]!=='idle'){ f.play(c[0]); f.blendDur=1; for(var t=0;t<c[1];t+=16) f.update(16); f.blendT=9; }
+  f.update(1);
+  ctx.fillStyle='#2a3150'; ctx.fillRect(f.x-90, f.groundY, 190,2);
+  f.draw(ctx); ctx.fillStyle='#fff'; ctx.font='14px monospace'; ctx.fillText(c[0]+' '+c[1]+' '+look,f.x-80,f.groundY+22);
+});
+</script>

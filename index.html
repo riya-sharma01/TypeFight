@@ -3,170 +3,134 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0f20">
 <title>TYPEFIGHT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
-  <div class="title-row">
+  <header class="title-row">
     <h1 class="title">TYPE<span class="accent">FIGHT</span></h1>
-  </div>
+    <button class="icon-btn" id="btn-mute" type="button" aria-pressed="false" aria-label="Sound on">
+      <span class="ico" aria-hidden="true">🔊</span><span class="lbl">SOUND</span>
+    </button>
+  </header>
   <div class="subtitle">your keyboard is a pair of gloves</div>
 
   <!-- SCREEN 1: SELECT OPPONENT -->
-  <div class="screen active" id="screen-select">
+  <section class="screen active" id="screen-select" aria-label="Choose your opponent">
     <div class="setup-panel">
       <div class="setup-label">Typing Style <span class="setup-hint">— combine any</span></div>
       <div class="mode-chips">
-        <button class="chip" data-mode="mixedCase" type="button">Aa Mixed Case</button>
-        <button class="chip" data-mode="numbers" type="button">123 Numbers</button>
-        <button class="chip" data-mode="punctuation" type="button">!? Punctuation</button>
+        <button class="chip" data-mode="mixedCase" type="button" aria-pressed="false">Aa Mixed Case</button>
+        <button class="chip" data-mode="numbers" type="button" aria-pressed="false">123 Numbers</button>
+        <button class="chip" data-mode="punctuation" type="button" aria-pressed="false">!? Punctuation</button>
       </div>
     </div>
-    <div class="center" style="color:var(--dim); font-family:var(--mono); font-size:13px; letter-spacing:1px;">
-      choose your opponent — hit their target WPM to land punches
-    </div>
+    <p class="select-lead">choose your opponent — hit their target WPM to land punches</p>
     <div class="roster" id="roster"></div>
-  </div>
+    <details class="rules">
+      <summary>How fighting works</summary>
+      <ul>
+        <li><b>Finish a word</b> to throw an exchange. Your live WPM against the opponent's target decides who lands it.</li>
+        <li><b>At or above target</b> you punch. <b>Slightly below</b> you guard. <b>Well below</b> you get hit.</li>
+        <li><b>Accuracy</b> scales your damage. A mistake breaks your combo, drains stamina and lets the opponent counter.</li>
+        <li><b>Clean words</b> build combos (up to +60% damage). Low stamina weakens your punches. There is no backspace.</li>
+      </ul>
+    </details>
+  </section>
 
   <!-- SCREEN 2: FIGHT -->
-  <div class="screen" id="screen-fight">
-    <button class="btn-back" id="btn-back-fight" type="button">&larr; Back</button>
-    <div class="arena" id="arena">
-      <div class="topbar">
-        <span>YOU</span>
-        <span class="opp-name" id="hud-opp-name">ROOKIE</span>
-      </div>
+  <section class="screen" id="screen-fight" aria-label="Fight">
+    <div class="fight-top">
+      <button class="btn-back" id="btn-back-fight" type="button">&larr; Back</button>
+      <button class="btn-back" id="btn-pause" type="button">Pause</button>
+    </div>
 
-      <div class="hud">
+    <div class="stage" id="stage">
+      <canvas id="arena-canvas" aria-hidden="true"></canvas>
+
+      <div class="hud" aria-hidden="true">
         <div class="hud-side left">
-          <div class="hp-label">Player HP</div>
-          <div class="hp-bar-outer"><div class="hp-bar-inner" id="player-hp-bar"></div></div>
+          <div class="hud-name"><span>YOU</span><span class="hp-val" id="player-hp-val">100</span></div>
+          <div class="bar hp"><div class="ghost" id="player-hp-ghost"></div><div class="fill" id="player-hp-bar"></div></div>
+          <div class="bar sta"><div class="fill" id="stamina-bar"></div></div>
+          <div class="sta-label" id="stamina-label">STAMINA</div>
+        </div>
+        <div class="hud-center">
+          <div class="combo-meter" id="combo-meter"><span class="n" id="combo-n">0</span><span class="l">COMBO</span></div>
         </div>
         <div class="hud-side right">
-          <div class="hp-label">Opponent HP</div>
-          <div class="hp-bar-outer"><div class="hp-bar-inner" id="opp-hp-bar"></div></div>
+          <div class="hud-name"><span class="hp-val" id="opp-hp-val">70</span><span id="hud-opp-name">ROOKIE</span></div>
+          <div class="bar hp opp"><div class="ghost" id="opp-hp-ghost"></div><div class="fill" id="opp-hp-bar"></div></div>
+          <div class="opp-rank" id="hud-opp-rank">Warm Up</div>
         </div>
       </div>
 
-      <div class="ring">
-        <div class="combo-pop" id="combo-pop">COMBO ×2</div>
-        <div class="impact player" id="impact-player">💥</div>
-        <div class="impact opp" id="impact-opp">💥</div>
-
-        <div class="fighter-slot player">
-          <div class="fighter" id="fighter-player">
-            <div class="part shadow"></div>
-            <div class="part leg l"></div>
-            <div class="part leg r"></div>
-            <div class="part shoe l"></div>
-            <div class="part shoe r"></div>
-            <div class="part shorts"></div>
-            <div class="part torso"></div>
-            <div class="part abs"></div>
-            <div class="part neck"></div>
-            <div class="part head">
-              <div class="headband"></div>
-              <div class="face-mark l"></div>
-              <div class="face-mark r"></div>
-            </div>
-            <div class="shoulder back">
-              <div class="upper-arm">
-                <div class="elbow">
-                  <div class="forearm">
-                    <div class="glove"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="shoulder front">
-              <div class="upper-arm">
-                <div class="elbow">
-                  <div class="forearm">
-                    <div class="glove"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="fighter-slot opp">
-          <div class="fighter" id="fighter-opp">
-            <div class="part shadow"></div>
-            <div class="part leg l"></div>
-            <div class="part leg r"></div>
-            <div class="part shoe l"></div>
-            <div class="part shoe r"></div>
-            <div class="part shorts"></div>
-            <div class="part torso"></div>
-            <div class="part abs"></div>
-            <div class="part neck"></div>
-            <div class="part head">
-              <div class="headband"></div>
-              <div class="face-mark l"></div>
-              <div class="face-mark r"></div>
-            </div>
-            <div class="shoulder back">
-              <div class="upper-arm">
-                <div class="elbow">
-                  <div class="forearm">
-                    <div class="glove"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="shoulder front">
-              <div class="upper-arm">
-                <div class="elbow">
-                  <div class="forearm">
-                    <div class="glove"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="callout" id="callout" aria-hidden="true"></div>
+      <div class="banner" id="banner" aria-hidden="true"></div>
+      <div class="crit-vignette" id="crit-vignette"></div>
+      <div class="intro-card" id="intro-card" aria-hidden="true">
+        <div class="ic-rank" id="ic-rank"></div><div class="ic-name" id="ic-name"></div><div class="ic-sub" id="ic-sub"></div>
       </div>
-
-      <div class="stamina-wrap">
-        <div class="hp-label">Stamina</div>
-        <div class="stamina-bar-outer"><div class="stamina-bar-inner" id="stamina-bar"></div></div>
+      <div class="pause-card" id="pause-card" hidden>
+        <div class="pc-title">PAUSED</div>
+        <div class="pc-sub">your stats are on hold</div>
+        <button class="btn" id="btn-resume" type="button">Resume</button>
       </div>
-
-      <div class="stats-row">
-        <div class="stat" id="stat-wpm"><div class="num">0</div><div class="lbl">WPM</div></div>
-        <div class="stat"><div class="num" id="target-num">60</div><div class="lbl">Target</div></div>
-        <div class="stat" id="stat-acc"><div class="num">100%</div><div class="lbl">Accuracy</div></div>
-        <div class="stat" id="stat-combo"><div class="num">0</div><div class="lbl">Combo</div></div>
-      </div>
-
-      <div class="type-box" id="type-box"></div>
-      <input class="hidden-input" id="hidden-input" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="hint" id="hint">tap the text to start · type to fight</div>
     </div>
-  </div>
+
+    <div class="stats-row">
+      <div class="stat" id="stat-wpm"><div class="num" id="wpm-num">0</div><div class="lbl">WPM <span class="avg" id="avg-wpm">avg 0</span></div></div>
+      <div class="stat"><div class="num" id="target-num">30</div><div class="lbl">Target</div></div>
+      <div class="stat" id="stat-acc"><div class="num" id="acc-num">100%</div><div class="lbl">Accuracy</div></div>
+      <div class="stat" id="stat-combo"><div class="num" id="combo-num">0</div><div class="lbl">Combo</div></div>
+    </div>
+
+    <div class="pace" id="pace" aria-hidden="true">
+      <div class="pace-track">
+        <div class="zone z-hit"></div><div class="zone z-guard"></div><div class="zone z-atk"></div><div class="zone z-pow"></div>
+        <div class="pace-needle" id="pace-needle"></div>
+      </div>
+      <div class="pace-labels"><span>getting hit</span><span>guard</span><span>punching</span><span>power</span></div>
+    </div>
+
+    <div class="type-box" id="type-box" role="textbox" aria-label="Typing area" aria-readonly="true" tabindex="-1"></div>
+    <div class="type-next" id="type-next" aria-hidden="true"></div>
+    <input class="hidden-input" id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here to fight" inputmode="text">
+    <div class="hint" id="hint">tap the text to start · type to fight</div>
+    <div class="sr-only" id="sr-live" aria-live="polite"></div>
+  </section>
 
   <!-- SCREEN 3: RESULT -->
-  <div class="screen" id="screen-result">
-    <div class="arena">
+  <section class="screen" id="screen-result" aria-label="Result">
+    <div class="panel">
       <div class="result-title" id="result-title">VICTORY</div>
-      <div class="center" style="color:var(--dim); font-family:var(--mono);" id="result-sub"></div>
+      <div class="result-sub" id="result-sub"></div>
       <div class="result-stats">
         <div class="stat"><div class="num" id="res-wpm">0</div><div class="lbl">Avg WPM</div></div>
         <div class="stat"><div class="num" id="res-acc">0%</div><div class="lbl">Accuracy</div></div>
         <div class="stat"><div class="num" id="res-combo">0</div><div class="lbl">Best Combo</div></div>
       </div>
-      <div class="center" style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="btn" id="btn-rematch">Rematch</button>
-        <button class="btn secondary" id="btn-roster">Choose Opponent</button>
+      <div class="result-detail" id="result-detail"></div>
+      <div class="result-actions">
+        <button class="btn" id="btn-rematch" type="button">Rematch</button>
+        <button class="btn secondary" id="btn-roster" type="button">Choose Opponent</button>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 
-<script src="script.js"></script>
+<script src="js/data.js"></script>
+<script src="js/typing.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/sentences.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

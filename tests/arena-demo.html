@@ -1,0 +1,10 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c style="width:960px;height:440px;display:block"></canvas>
+<script src="../js/fighter.js"></script><script src="../js/arena.js"></script><script>
+var q=new URLSearchParams(location.search), look=q.get('look')||'champion', boss=look==='finalboss', scene=q.get('s')||'idle';
+var a=new TF.Arena.Arena(document.getElementById('c')); a.setOpponent(look,boss); a.resize(); a.start();
+window.a=a;
+if(scene==='punch'){ a.player.play('cross',function(){ a.opp.play('hit'); a.impact(a.opp.anchor('head').x,a.opp.anchor('head').y,{strong:true,dir:1,boss:boss}); }); setTimeout(function(){},0); }
+if(scene==='strong'){ a.player.play('strong',function(){ a.opp.play('hitStrong'); var h=a.opp.anchor('head'); a.impact(h.x,h.y,{strong:true,dir:1,boss:boss}); a.cheer(1); }); }
+if(scene==='bossatk'){ a.opp.play('slam',function(){ a.player.play('hitStrong'); var h=a.player.anchor('head'); a.impact(h.x,h.y,{strong:true,dir:-1,boss:boss}); }); }
+if(scene==='ko'){ a.opp.play(boss?'koBoss':'ko'); a.player.play('victory'); a.cheer(1.2); }
+</script>
