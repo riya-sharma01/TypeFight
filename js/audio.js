@@ -29,6 +29,12 @@
 
   function jit(v, amt) { return v * (1 + (Math.random() * 2 - 1) * (amt || 0.06)); }
 
+  function driveCurve(k) {
+    var n = 2048, cv = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var x = i * 2 / n - 1; cv[i] = (3 + k) * x * 20 * (Math.PI / 180) / (Math.PI + k * Math.abs(x)); }
+    return cv;
+  }
+
   function pan(c, p) {
     if (!c.createStereoPanner) return master;
     var n = c.createStereoPanner(); n.pan.value = p; n.connect(master); return n;
@@ -67,17 +73,29 @@
       var out = pan(c, o.side * 0.35), s = o.strong ? 1 : 0.7;
       noise(c, t, out, o.strong ? 0.2 : 0.14, 0.16 * s, 'bandpass', jit(1400, .1), 380, 0.9);
     },
-    // glove on body: low thump + leather slap; stronger = longer, deeper
+    // glove on body. victim 'opp' = your punch landing: tight, bright leather slap.
+    // victim 'player' = you are hit: heavy, dull, gritty thud with a body-shock rumble.
     impact: function (c, t, o) {
       var out = pan(c, o.side * 0.35), s = o.strong ? 1 : 0.65;
-      tone(c, t, out, 'sine', jit(o.strong ? 130 : 160), 42, 0.2 + 0.08 * s, 0.55 * s, 400);
-      noise(c, t, out, 0.07, 0.35 * s, 'bandpass', jit(2600), 900, 1.1);
-      if (o.strong) tone(c, t, out, 'sine', 70, 30, 0.38, 0.4, 200);
+      if (o.victim === 'player') {
+        var sh = c.createWaveShaper(); sh.curve = driveCurve(o.strong ? 60 : 35); sh.oversample = '2x';
+        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; sh.connect(lp); lp.connect(out);
+        tone(c, t, sh, 'sawtooth', jit(o.strong ? 230 : 190), 60, 0.2 + 0.08 * s, 0.34 * s);
+        tone(c, t, out, 'sine', jit(o.strong ? 85 : 105), 30, 0.32 + 0.12 * s, 0.6 * s, 260);
+        noise(c, t, out, 0.18, 0.34 * s, 'lowpass', 1500, 320, 0.7);
+        if (o.strong) tone(c, t + 0.03, out, 'sine', 55, 26, 0.45, 0.45, 160);
+      } else {
+        tone(c, t, out, 'triangle', jit(o.strong ? 190 : 230), 70, 0.14 + 0.06 * s, 0.8 * s, 700);
+        tone(c, t, out, 'square', jit(o.strong ? 640 : 520), 200, 0.05, 0.26 * s, 2400);
+        noise(c, t, out, 0.06, 0.75 * s, 'bandpass', jit(3600), 1400, 1.4);
+        if (o.strong) tone(c, t, out, 'sine', 95, 40, 0.28, 0.7, 300);
+      }
     },
-    // short pained "oof": a falling, low-passed saw
+    // short pained "oof": you = low and long, opponent = higher and clipped (boss = very deep)
     grunt: function (c, t, o) {
       var out = pan(c, o.side * 0.3);
-      tone(c, t, out, 'sawtooth', jit(o.deep ? 150 : 210), o.deep ? 80 : 120, 0.17, 0.14, 700);
+      if (o.victim === 'player') tone(c, t + 0.02, out, 'sawtooth', jit(135), 78, 0.26, 0.15, 520);
+      else tone(c, t, out, 'sawtooth', jit(o.deep ? 105 : 225), o.deep ? 62 : 150, o.deep ? 0.24 : 0.13, 0.13, o.deep ? 480 : 900);
     },
     block: function (c, t) {
       noise(c, t, master, 0.06, 0.18, 'bandpass', 1800, 900, 1.4);

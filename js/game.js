@@ -377,7 +377,7 @@
       arena.impact(a.x, a.y, { strong: strong || e.damage > s.opp.hp * 0.1, dir: 1, boss: s.boss });
       if (!e.sloppy) arena.freeze(strong ? 70 : 35);
       arena.shake(strong ? 9 : 4, strong ? 260 : 150);
-      Audio.play('impact', { side: 1, strong: strong }); Audio.play('grunt', { side: 1, deep: s.boss });
+      Audio.play('impact', { side: 1, strong: strong, victim: 'opp' }); Audio.play('grunt', { side: 1, deep: s.boss, victim: 'opp' });
       if (lethal) { s.after(0, function () { koSequence('player'); }); return; }
       var hurt = e.hpAfter <= s.fight.oppMax * Combat.C.CRITICAL_FRAC;
       o.play(strong && hurt ? 'stagger' : reactionClip('opp', e, strong));
@@ -398,7 +398,7 @@
       var p = arena.player, a = p.anchor(clip === 'cross' ? 'body' : 'head');
       arena.impact(a.x, a.y, { strong: strong, dir: -1, boss: s.boss });
       arena.freeze(strong ? 80 : 40); arena.shake(strong ? (s.boss ? 13 : 10) : 5, strong ? 300 : 170);
-      Audio.play('impact', { side: -1, strong: strong }); Audio.play('grunt', { side: -1, deep: false });
+      Audio.play('impact', { side: -1, strong: strong, victim: 'player' }); Audio.play('grunt', { side: -1, victim: 'player' });
       if (lethal) { s.after(0, function () { koSequence('opp'); }); return; }
       p.play(strong ? (e.hpAfter <= s.fight.playerMax * Combat.C.CRITICAL_FRAC ? 'stagger' : 'hitStrong') : reactionClip('player', e, false));
     }
@@ -418,7 +418,7 @@
     showBanner('K.O.', true); callout('', 'good', 9); el.callout.className = 'callout';
     arena.cheer(1.6); Audio.swell(0.12);
     say(winner === 'player' ? 'Knockout. You win.' : 'Knockout. You lose.');
-    s.after(bossDown ? 2300 : 700, function () { arena.dust(loser.x - 60, true); arena.shake(8, 300); Audio.play('impact', { side: loserSide === 'player' ? -1 : 1, strong: true }); });
+    s.after(bossDown ? 2300 : 700, function () { arena.dust(loser.x - 60, true); arena.shake(8, 300); Audio.play('impact', { side: loserSide === 'player' ? -1 : 1, strong: true, victim: loserSide }); });
     if (bossDown) {
       arena.slowmo(0.35, 1000); arena.setZoom(1.08); arena.setLights(0.12);
       s.after(2600, function () { arena.setLights(1); arena.setZoom(1); arena.flash(0.5); });
