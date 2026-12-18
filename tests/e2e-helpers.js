@@ -1,7 +1,7 @@
 // Shared Playwright helpers (Playwright is an optional dev tool; not needed to play the game).
 const path = require('path');
 let chromium;
-try { chromium = require('playwright').chromium; } catch (e) { chromium = require('/opt/npm-tools/node_modules/playwright').chromium; }
+chromium = require('playwright').chromium;
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 async function open(opts = {}) {
   const browser = await chromium.launch();

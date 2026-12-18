@@ -7,6 +7,10 @@
     "test": "node --test tests/typing.test.js tests/combat.test.js tests/sentences.test.js tests/balance.test.js tests/reach.test.js",
     "test:e2e": "node tests/e2e.js",
     "sim": "node tests/sim.js",
-    "start": "python3 -m http.server 8080"
+    "start": "http-server . -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "playwright": "^1.66.1"
   }
 }
