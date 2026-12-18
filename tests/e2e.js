@@ -55,6 +55,9 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: `${SH
   assert.ok(r.w >= 34 && r.w <= 44, 'avg WPM ' + r.w + ' should be ~40');
   assert.ok(r.c >= 5);
   ok('clean 40 WPM bot beats ROOKIE: avg WPM ' + r.w + ', acc ' + r.a + ', best combo ' + r.c);
+  const gr = await page.evaluate(() => { const cv = document.getElementById('perf-graph'); const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let ink = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) ink++; return { n: TF.Game.session.samples.length, ink, shown: !document.getElementById('perf-box').classList.contains('empty') }; });
+  assert.ok(gr.shown && gr.n >= 10 && gr.ink > 500, JSON.stringify(gr));
+  ok('performance graph drawn from ' + gr.n + ' real samples');
   await shot(page, 'result-win');
 
   // 6. rematch resets everything

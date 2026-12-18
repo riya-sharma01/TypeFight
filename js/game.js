@@ -84,7 +84,7 @@
       text: '', next: '', pos: 0, spans: [], wordChars: 0, wrong: false,
       phase: 'intro', dead: false, timers: [], introTimers: [], lastActivity: 0, started: false,
       shown: { p: Data.PLAYER_HP, o: opp.hp }, koDone: false, peakWpm: 0, lastHud: 0, calloutPri: 0, calloutAt: 0, introSkipped: false,
-      startedAt: now()
+      startedAt: now(), samples: [], mistakes: [], lastSample: 0
     };
     s.after = function (ms, fn, intro) {
       var id = setTimeout(function () { if (s.dead || session !== s) return; fn(); }, ms);
@@ -217,6 +217,7 @@
       }
     } else {
       s.wrong = true;
+      if (s.stats.firstKeyAt !== null) s.mistakes.push((now() - s.stats.firstKeyAt) / 1000);
       var cur = s.spans[s.pos]; if (cur) cur.classList.add('wrong');
       el.typeBox.classList.remove('flash-error'); void el.typeBox.offsetWidth;
       if (!arena.reduced) el.typeBox.classList.add('flash-error');
@@ -274,8 +275,67 @@
     if (s.phase === 'fight') {
       if (s.started) handleEvents(Combat.tick(s.fight, t, t - s.lastActivity, true));
       if (t - s.lastHud > 100) updateHud(t, false);
+      if (s.started && s.stats.firstKeyAt !== null && t - s.lastSample >= 1000) {
+        s.lastSample = t;
+        s.samples.push({ t: (t - s.stats.firstKeyAt) / 1000, wpm: s.stats.rollingWPM(t) });
+      }
     }
   }
+
+
+  // ------------------------------------------------------------ performance graph (real samples only)
+  var graphState = null;
+  function drawGraph(s) {
+    var cv = $('perf-graph'), box = $('perf-box'); if (!cv) return;
+    graphState = s;
+    var pts = s.samples.filter(function (p) { return p.t >= 3; });   // the live reading needs ~3s to settle
+    var st = s.stats;
+    var empty = pts.length < 2;
+    box.classList.toggle('empty', empty);
+    $('perf-note').textContent = empty ? 'Fight too short for a graph.' :
+      'Live WPM every second against target ' + s.opp.target + ' and your average ' + Math.round(st.averageWPM()) + '. Red ticks mark mistakes. First 3s (warm-up) not shown.';
+    cv.setAttribute('aria-label', empty ? 'No performance data' : 'Live WPM over the fight; average ' + Math.round(st.averageWPM()) + ', target ' + s.opp.target);
+    if (empty) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), cssW = cv.clientWidth || 420, cssH = cv.clientHeight || 150;
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cssW, cssH);
+    var padL = 34, padR = 8, padT = 10, padB = 20, w = cssW - padL - padR, h = cssH - padT - padB;
+    var tmax = Math.max(pts[pts.length - 1].t, 5), target = s.opp.target, avg = st.averageWPM();
+    var peak = 0; pts.forEach(function (p) { if (p.wpm > peak) peak = p.wpm; });
+    var ymax = Math.max(target * 1.3, peak * 1.1, avg * 1.1, 20);
+    var step = ymax > 160 ? 50 : ymax > 80 ? 20 : 10; ymax = Math.ceil(ymax / step) * step;
+    function X(t) { return padL + (t / tmax) * w; } function Y(v) { return padT + h - (Math.min(v, ymax) / ymax) * h; }
+    g.font = '10px JetBrains Mono, monospace'; g.textBaseline = 'middle';
+    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.fillStyle = '#6b769a'; g.lineWidth = 1; g.textAlign = 'right';
+    for (var v = 0; v <= ymax; v += step) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + w, Y(v)); g.stroke(); g.fillText(String(v), padL - 5, Y(v)); }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    var xs = tmax > 90 ? 30 : tmax > 40 ? 10 : 5;
+    for (var x = 0; x <= tmax; x += xs) g.fillText(x + 's', X(x), padT + h + 5);
+    // area under the line
+    g.beginPath(); g.moveTo(X(pts[0].t), Y(0));
+    pts.forEach(function (p) { g.lineTo(X(p.t), Y(p.wpm)); });
+    g.lineTo(X(pts[pts.length - 1].t), Y(0)); g.closePath(); g.fillStyle = 'rgba(80,140,255,0.10)'; g.fill();
+    // target + average reference lines
+    g.setLineDash([5, 4]); g.lineWidth = 1.5;
+    g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(padL, Y(target)); g.lineTo(padL + w, Y(target)); g.stroke();
+    g.strokeStyle = '#9fb4ff'; g.beginPath(); g.moveTo(padL, Y(avg)); g.lineTo(padL + w, Y(avg)); g.stroke();
+    g.setLineDash([]);
+    // WPM line: green while at/above target (you are punching), red when under 0.9x (you are being hit), amber in between
+    g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], r = ((a.wpm + b.wpm) / 2) / target;
+      g.strokeStyle = r >= 1 ? '#3ccf7a' : r >= 0.9 ? '#f0b429' : '#e5484d';
+      g.beginPath(); g.moveTo(X(a.t), Y(a.wpm)); g.lineTo(X(b.t), Y(b.wpm)); g.stroke();
+    }
+    // mistakes
+    g.strokeStyle = 'rgba(229,72,77,0.85)'; g.lineWidth = 1.5;
+    s.mistakes.forEach(function (t) { if (t <= tmax) { g.beginPath(); g.moveTo(X(t), padT + h); g.lineTo(X(t), padT + h - 7); g.stroke(); } });
+    // labels
+    g.textAlign = 'right'; g.textBaseline = 'bottom'; g.font = '9px JetBrains Mono, monospace';
+    g.fillStyle = '#f0b429'; g.fillText('target ' + target, padL + w, Y(target) - 2);
+    g.fillStyle = '#9fb4ff'; g.fillText('avg ' + Math.round(avg), padL + w, Y(avg) - 2 + (Math.abs(Y(avg) - Y(target)) < 11 ? 22 : 0));
+  }
+  window.addEventListener('resize', function () { if (graphState && screens.result.classList.contains('active')) drawGraph(graphState); });
 
   // ------------------------------------------------------------ HUD
   function pct(v, max) { return Math.max(0, Math.min(100, v / max * 100)); }
@@ -446,6 +506,7 @@
     el.rDetail.textContent = 'Target ' + s.opp.target + ' WPM · peak ' + Math.round(s.peakWpm) + ' WPM · ' + st.correct + ' correct / ' + st.attempts() + ' keystrokes · ' +
       f.tally.landed + ' punches landed (' + Math.round(f.tally.dealt) + ' dmg) · ' + f.tally.taken + ' hits taken (' + Math.round(f.tally.received) + ' dmg) · ' + secs.toFixed(0) + 's typing';
     showScreen('result');
+    drawGraph(s);
     $('btn-rematch').focus();
   }
 
