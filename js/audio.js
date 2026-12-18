@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var ctx = null, master = null, muted = false, ambience = null;
-  var MASTER_LEVEL = 0.8;
+  var MASTER_LEVEL = 1.15;
 
   try { muted = localStorage.getItem('typefight.muted') === '1'; } catch (e) { /* storage blocked: fine */ }
 
@@ -17,7 +17,7 @@
       if (!AC) return null;
       try { ctx = new AC(); } catch (e) { return null; }
       var comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 6;
+      comp.threshold.value = -12; comp.knee.value = 18; comp.ratio.value = 6;
       comp.attack.value = 0.003; comp.release.value = 0.2;
       master = ctx.createGain();
       master.gain.value = muted ? 0 : MASTER_LEVEL;
@@ -73,29 +73,40 @@
       var out = pan(c, o.side * 0.35), s = o.strong ? 1 : 0.7;
       noise(c, t, out, o.strong ? 0.2 : 0.14, 0.16 * s, 'bandpass', jit(1400, .1), 380, 0.9);
     },
-    // glove on body. victim 'opp' = your punch landing: tight, bright leather slap.
-    // victim 'player' = you are hit: heavy, dull, gritty thud with a body-shock rumble.
+    // YOUR punch landing on the opponent: sharp, bright leather SNAP + clap (mid/high, cuts through small speakers)
+    // YOU being hit: dull, crunchy, heavy THUD with a long distorted body tail (low-mid, longer)
     impact: function (c, t, o) {
-      var out = pan(c, o.side * 0.35), s = o.strong ? 1 : 0.65;
+      var out = pan(c, o.side * 0.3), s = o.strong ? 1 : 0.7;
       if (o.victim === 'player') {
-        var sh = c.createWaveShaper(); sh.curve = driveCurve(o.strong ? 60 : 35); sh.oversample = '2x';
-        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; sh.connect(lp); lp.connect(out);
-        tone(c, t, sh, 'sawtooth', jit(o.strong ? 230 : 190), 60, 0.2 + 0.08 * s, 0.34 * s);
-        tone(c, t, out, 'sine', jit(o.strong ? 85 : 105), 30, 0.32 + 0.12 * s, 0.6 * s, 260);
-        noise(c, t, out, 0.18, 0.34 * s, 'lowpass', 1500, 320, 0.7);
-        if (o.strong) tone(c, t + 0.03, out, 'sine', 55, 26, 0.45, 0.45, 160);
+        var sh = c.createWaveShaper(); sh.curve = driveCurve(o.strong ? 80 : 50); sh.oversample = '2x';
+        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; sh.connect(lp); lp.connect(out);
+        tone(c, t, sh, 'sawtooth', jit(o.strong ? 320 : 260), 90, 0.26 + 0.1 * s, 0.9 * s);
+        tone(c, t, out, 'sine', jit(o.strong ? 150 : 175), 70, 0.3 + 0.1 * s, 1.0 * s);
+        noise(c, t, out, 0.22, 0.9 * s, 'lowpass', 2200, 400, 0.7);
+        if (o.strong) tone(c, t + 0.04, out, 'triangle', 120, 55, 0.4, 0.7);
       } else {
-        tone(c, t, out, 'triangle', jit(o.strong ? 190 : 230), 70, 0.14 + 0.06 * s, 0.8 * s, 700);
-        tone(c, t, out, 'square', jit(o.strong ? 640 : 520), 200, 0.05, 0.26 * s, 2400);
-        noise(c, t, out, 0.06, 0.75 * s, 'bandpass', jit(3600), 1400, 1.4);
-        if (o.strong) tone(c, t, out, 'sine', 95, 40, 0.28, 0.7, 300);
+        noise(c, t, out, 0.09, 2.4 * s, 'bandpass', jit(3200), 1600, 1.2);
+        tone(c, t, out, 'square', jit(o.strong ? 1000 : 850), 260, 0.07, 0.7 * s, 3500);
+        tone(c, t, out, 'triangle', jit(o.strong ? 330 : 400), 150, 0.12, 1.8 * s);
+        noise(c, t + 0.025, out, 0.05, 1.2 * s, 'highpass', 5000, 3000, 0.8);
+        if (o.strong) tone(c, t, out, 'sine', 180, 80, 0.22, 0.6);
       }
     },
-    // short pained "oof": you = low and long, opponent = higher and clipped (boss = very deep)
+    // voiced "oof": sawtooth through two vowel formants. you = low/long, opponent = higher/short, boss = very deep
     grunt: function (c, t, o) {
-      var out = pan(c, o.side * 0.3);
-      if (o.victim === 'player') tone(c, t + 0.02, out, 'sawtooth', jit(135), 78, 0.26, 0.15, 520);
-      else tone(c, t, out, 'sawtooth', jit(o.deep ? 105 : 225), o.deep ? 62 : 150, o.deep ? 0.24 : 0.13, 0.13, o.deep ? 480 : 900);
+      var out = pan(c, o.side * 0.3), f0, f1, dur, g;
+      if (o.victim === 'player') { f0 = jit(125); f1 = 80; dur = 0.3; g = 0.5; }
+      else if (o.deep) { f0 = jit(95); f1 = 58; dur = 0.34; g = 0.55; }
+      else { f0 = jit(200); f1 = 140; dur = 0.16; g = 0.45; }
+      var osc = c.createOscillator(); osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f0, t + 0.02); osc.frequency.exponentialRampToValueAtTime(f1, t + 0.02 + dur);
+      var env = c.createGain(); env.gain.setValueAtTime(0.0001, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(g, t + 0.04); env.gain.exponentialRampToValueAtTime(0.0001, t + 0.02 + dur);
+      [[o.victim === 'player' ? 520 : 750, 0.8], [o.victim === 'player' ? 1000 : 1300, 0.45]].forEach(function (fm) {
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fm[0]; bp.Q.value = 4;
+        var gg = c.createGain(); gg.gain.value = fm[1]; osc.connect(bp); bp.connect(gg); gg.connect(env);
+      });
+      env.connect(out); osc.start(t); osc.stop(t + dur + 0.1);
     },
     block: function (c, t) {
       noise(c, t, master, 0.06, 0.18, 'bandpass', 1800, 900, 1.4);
@@ -141,21 +152,29 @@
     }
   };
 
-  /** Crowd ambience: looped, filtered noise with a slow swell. Returns nothing; stop() cleans up. */
+  /** Crowd ambience: speech-like murmur (white noise through vowel formants, each wobbling at its own
+   *  syllable rate) plus a slow swell. Everything is tracked so stop() fully disconnects it. */
   function startAmbience(boss) {
     var c = unlock(); if (!c || ambience) return;
-    var len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), lastv = 0;
-    for (var i = 0; i < len; i++) { lastv = (lastv + (Math.random() * 2 - 1) * 0.08) * 0.985; d[i] = lastv * 6; } // brown-ish noise
-    var src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = boss ? 520 : 700;
-    var g = c.createGain(); g.gain.value = 0;
-    var lfo = c.createOscillator(), lfoG = c.createGain();
-    lfo.frequency.value = 0.18; lfoG.gain.value = 0.015;
-    lfo.connect(lfoG); lfoG.connect(g.gain);
-    src.connect(lp); lp.connect(g); g.connect(master);
-    g.gain.linearRampToValueAtTime(boss ? 0.09 : 0.07, c.currentTime + 1.5);
-    src.start(); lfo.start();
-    ambience = { src: src, lfo: lfo, g: g, nodes: [lp, lfoG] };
+    var len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var mix = c.createGain(); mix.gain.value = 0;
+    var tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = boss ? 2200 : 3200;
+    var level = boss ? 0.16 : 0.13, nodes = [mix, tone], srcs = [];
+    [[420, 3.7, 0.7], [800, 5.3, 0.6], [1250, 7.1, 0.5], [1900, 4.3, 0.35], [2700, 8.9, 0.25], [650, 6.1, 0.5]].forEach(function (b) {
+      var src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = Math.random();
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = b[0]; bp.Q.value = 2.5;
+      var am = c.createGain(); am.gain.value = b[2] * 0.5;
+      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = b[1] * (0.85 + Math.random() * 0.3); lg.gain.value = b[2] * 0.5;
+      lfo.connect(lg); lg.connect(am.gain);
+      src.connect(bp); bp.connect(am); am.connect(mix);
+      src.start(); lfo.start(); srcs.push(src, lfo); nodes.push(bp, am, lg);
+    });
+    var swell = c.createOscillator(), sg = c.createGain(); swell.frequency.value = 0.13; sg.gain.value = level * 0.3;
+    swell.connect(sg); sg.connect(mix.gain); swell.start(); srcs.push(swell); nodes.push(sg);
+    mix.connect(tone); tone.connect(master);
+    mix.gain.linearRampToValueAtTime(level, c.currentTime + 1.5);
+    ambience = { g: mix, srcs: srcs, nodes: nodes, level: level };
   }
   function stopAmbience() {
     if (!ambience) return;
@@ -164,8 +183,8 @@
       a.g.gain.cancelScheduledValues(ctx.currentTime);
       a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
       setTimeout(function () {
-        try { a.src.stop(); a.lfo.stop(); a.src.disconnect(); a.lfo.disconnect(); a.g.disconnect(); a.nodes.forEach(function (n) { n.disconnect(); }); } catch (e) { /* already stopped */ }
-      }, 600);
+        try { a.srcs.forEach(function (s) { s.stop(); s.disconnect(); }); a.nodes.forEach(function (n) { n.disconnect(); }); } catch (e) { /* already stopped */ }
+      }, 700);
     } catch (e) { /* ignore */ }
   }
   /** Brief crowd swell on big moments. */
@@ -175,7 +194,7 @@
     ambience.g.gain.cancelScheduledValues(t);
     ambience.g.gain.setValueAtTime(base, t);
     ambience.g.gain.linearRampToValueAtTime(base + (amount || 0.05), t + 0.08);
-    ambience.g.gain.setTargetAtTime(0.07, t + 0.15, 0.5);
+    ambience.g.gain.setTargetAtTime(ambience.level, t + 0.15, 0.5);
   }
 
   function play(name, opts) {
