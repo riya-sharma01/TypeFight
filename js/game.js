@@ -74,6 +74,7 @@
   function focusInput() { if (session && session.phase !== 'paused') { try { el.input.focus({ preventScroll: true }); } catch (e) { el.input.focus(); } } }
   function showScreen(name) {
     Object.keys(screens).forEach(function (k) { screens[k].classList.toggle('active', k === name); });
+    document.body.classList.toggle('in-fight', name === 'fight');
   }
 
   // ------------------------------------------------------------ session

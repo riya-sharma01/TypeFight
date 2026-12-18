@@ -57,8 +57,22 @@ button{font-family:inherit}
 .fight-top{display:flex;justify-content:space-between;margin-bottom:8px}
 .btn-back{background:transparent;border:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:8px;cursor:pointer;letter-spacing:1px}
 .btn-back:hover{color:var(--paper);border-color:#3a4a82}
-.stage{position:relative;width:100%;aspect-ratio:960/440;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#05070f;box-shadow:0 14px 40px rgba(0,0,0,.45);isolation:isolate}
-@media (max-width:559px){ .stage{aspect-ratio:660/440} }
+:root{--ar:2.1818;--reserve:290px}
+.stage{position:relative;width:min(100%,max(300px,calc((100vh - var(--reserve)) * var(--ar))));width:min(100%,max(300px,calc((100dvh - var(--reserve)) * var(--ar))));margin:0 auto;aspect-ratio:960/440;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#05070f;box-shadow:0 14px 40px rgba(0,0,0,.45);isolation:isolate}
+@media (max-width:559px){ :root{--ar:1.5} .stage{aspect-ratio:660/440} }
+/* in a fight the page must fit the window: hide the title, tighten everything */
+body.in-fight .title-row,body.in-fight .subtitle{display:none}
+body.in-fight .app{padding-top:8px;padding-bottom:8px}
+body.in-fight .fight-top{margin-bottom:6px}
+body.in-fight .btn-back{padding:5px 12px}
+body.in-fight .stats-row{margin:8px 0 6px;gap:8px}
+body.in-fight .stat{padding:4px 6px}
+body.in-fight .stat .num{font-size:clamp(20px,4vw,28px)}
+body.in-fight .pace{margin-bottom:6px}
+body.in-fight .type-box{padding:10px 16px;min-height:0;line-height:1.6}
+body.in-fight .type-next{margin-top:4px}
+body.in-fight .hint{margin-top:4px;min-height:16px}
+@media (max-height:640px){ :root{--reserve:270px} body.in-fight .pace-labels{display:none} }
 #arena-canvas{display:block;width:100%;height:100%}
 
 /* HUD */
