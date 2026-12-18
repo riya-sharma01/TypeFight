@@ -76,6 +76,7 @@
     Object.keys(screens).forEach(function (k) { screens[k].classList.toggle('active', k === name); });
     document.body.classList.toggle('in-fight', name === 'fight');
     document.body.classList.toggle('in-result', name === 'result');
+    if (name !== 'result' && typeof stopCelebration === 'function') stopCelebration();
   }
 
   // ------------------------------------------------------------ session
@@ -293,8 +294,7 @@
     var st = s.stats;
     var empty = pts.length < 2;
     box.classList.toggle('empty', empty);
-    $('perf-note').textContent = empty ? 'Fight too short for a graph.' :
-      'Live WPM every second against target ' + s.opp.target + ' and your average ' + Math.round(st.averageWPM()) + '. Red ticks mark mistakes. First 3s (warm-up) not shown.';
+    $('perf-note').textContent = empty ? 'Fight too short for a graph.' : '';
     cv.setAttribute('aria-label', empty ? 'No performance data' : 'Live WPM over the fight; average ' + Math.round(st.averageWPM()) + ', target ' + s.opp.target);
     if (empty) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1), cssW = cv.clientWidth || 420, cssH = cv.clientHeight || 150;
@@ -337,6 +337,57 @@
     g.fillStyle = '#9fb4ff'; g.fillText('avg ' + Math.round(avg), padL + w, Y(avg) - 2 + (Math.abs(Y(avg) - Y(target)) < 11 ? 22 : 0));
   }
   window.addEventListener('resize', function () { if (graphState && screens.result.classList.contains('active')) drawGraph(graphState); });
+
+  // ------------------------------------------------------------ victory celebration (confetti + fireworks, canvas overlay)
+  var celeb = { raf: 0, parts: [], t: 0, last: 0, bursts: 0, boss: false };
+  function stopCelebration() {
+    if (celeb.raf) cancelAnimationFrame(celeb.raf);
+    celeb.raf = 0; celeb.parts.length = 0;
+    var cv = $('celebrate'); if (cv) { cv.style.display = 'none'; var c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); }
+  }
+  function startCelebration(boss) {
+    stopCelebration();
+    if (arena.reduced) return;                       // prefers-reduced-motion: no particle show
+    var cv = $('celebrate'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = window.innerWidth, H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.display = 'block';
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var colors = boss ? ['#ff7a1f', '#ffb347', '#ffd98a', '#ffffff', '#e5484d'] : ['#f0b429', '#e5484d', '#3b82e6', '#3ccf7a', '#ffffff'];
+    celeb.t = 0; celeb.last = 0; celeb.bursts = 0; celeb.boss = boss; celeb.parts = [];
+    function confetti(n, fromTop) {
+      for (var i = 0; i < n; i++) celeb.parts.push({ k: 'c', x: Math.random() * W, y: fromTop ? -20 - Math.random() * H * 0.4 : H * 0.35, vx: (Math.random() - 0.5) * 160, vy: fromTop ? 40 + Math.random() * 120 : -300 - Math.random() * 300,
+        g: 260, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, col: colors[(Math.random() * colors.length) | 0], life: 5 + Math.random() * 2, flip: Math.random() * 6 });
+    }
+    function firework(x, y) {
+      var col = colors[(Math.random() * colors.length) | 0], n = boss ? 56 : 40;
+      for (var i = 0; i < n; i++) { var a = i / n * 6.2832 + Math.random() * 0.2, sp = 120 + Math.random() * 190;
+        celeb.parts.push({ k: 's', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 170, life: 1.1 + Math.random() * 0.5, max: 1.6, col: col, r: 2 }); }
+    }
+    confetti(boss ? 150 : 100, true); confetti(50, false);
+    firework(W * 0.25, H * 0.3); firework(W * 0.75, H * 0.26);
+    function frame(now) {
+      var dt = celeb.last ? Math.min(0.04, (now - celeb.last) / 1000) : 0.016; celeb.last = now; celeb.t += dt;
+      if (celeb.t > 0.7 && celeb.bursts < (boss ? 7 : 4) && Math.random() < dt * 2.5) { celeb.bursts++; firework(W * (0.15 + Math.random() * 0.7), H * (0.15 + Math.random() * 0.3)); }
+      if (celeb.t < 2.5 && Math.random() < dt * 14) confetti(2, true);
+      c.clearRect(0, 0, W, H);
+      for (var i = celeb.parts.length - 1; i >= 0; i--) {
+        var p = celeb.parts[i]; p.life -= dt;
+        if (p.life <= 0 || p.y > H + 30) { celeb.parts.splice(i, 1); continue; }
+        p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.k === 'c') {
+          p.vx *= 0.995; p.vy = Math.min(p.vy, 220); p.rot += p.vr * dt; p.flip += 8 * dt;
+          c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.flip)); c.fillStyle = p.col; c.globalAlpha = Math.min(1, p.life); c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore();
+        } else {
+          c.globalAlpha = Math.max(0, p.life / p.max); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+        }
+      }
+      c.globalAlpha = 1;
+      if (celeb.parts.length === 0 && celeb.t > 3) { stopCelebration(); return; }
+      celeb.raf = requestAnimationFrame(frame);
+    }
+    celeb.raf = requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', function () { if (celeb.raf) stopCelebration(); });
 
   // ------------------------------------------------------------ HUD
   function pct(v, max) { return Math.max(0, Math.min(100, v / max * 100)); }
@@ -509,7 +560,8 @@
     el.rDetail.innerHTML = items.map(function (it) { return '<div><b>' + it[1] + '</b><span>' + it[0] + '</span></div>'; }).join('');
     showScreen('result');
     drawGraph(s);
-    $('btn-rematch').focus();
+    if (won) startCelebration(s.boss);
+    $('btn-rematch').focus({ preventScroll: true });
   }
 
   // test / debug hook (read-only view of live state)

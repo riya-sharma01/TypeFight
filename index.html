@@ -110,24 +110,31 @@
     <div class="panel">
       <div class="result-title" id="result-title">VICTORY</div>
       <div class="result-sub" id="result-sub"></div>
+      <div class="result-body">
+        <div class="result-left">
+          <div class="result-stats">
+            <div class="stat"><div class="num" id="res-wpm">0</div><div class="lbl">Avg WPM</div></div>
+            <div class="stat"><div class="num" id="res-acc">0%</div><div class="lbl">Accuracy</div></div>
+            <div class="stat"><div class="num" id="res-combo">0</div><div class="lbl">Best Combo</div></div>
+          </div>
+          <div class="result-grid" id="result-detail"></div>
+        </div>
+        <div class="result-right">
+          <div class="perf" id="perf-box">
+            <div class="perf-title">Performance</div>
+            <canvas id="perf-graph" role="img" aria-label="Performance graph"></canvas>
+            <div class="perf-note" id="perf-note"></div>
+          </div>
+        </div>
+      </div>
       <div class="result-actions">
         <button class="btn" id="btn-rematch" type="button">Rematch</button>
         <button class="btn secondary" id="btn-roster" type="button">Choose Opponent</button>
       </div>
-      <div class="result-stats">
-        <div class="stat"><div class="num" id="res-wpm">0</div><div class="lbl">Avg WPM</div></div>
-        <div class="stat"><div class="num" id="res-acc">0%</div><div class="lbl">Accuracy</div></div>
-        <div class="stat"><div class="num" id="res-combo">0</div><div class="lbl">Best Combo</div></div>
-      </div>
-      <div class="perf" id="perf-box">
-        <div class="perf-title">Performance</div>
-        <canvas id="perf-graph" role="img" aria-label="Performance graph"></canvas>
-        <div class="perf-note" id="perf-note"></div>
-      </div>
-      <div class="result-grid" id="result-detail"></div>
     </div>
   </section>
 </div>
+<canvas id="celebrate" aria-hidden="true"></canvas>
 
 <script src="js/data.js"></script>
 <script src="js/typing.js"></script>
