@@ -75,6 +75,7 @@
   function showScreen(name) {
     Object.keys(screens).forEach(function (k) { screens[k].classList.toggle('active', k === name); });
     document.body.classList.toggle('in-fight', name === 'fight');
+    document.body.classList.toggle('in-result', name === 'result');
   }
 
   // ------------------------------------------------------------ session
@@ -306,7 +307,7 @@
     var step = ymax > 160 ? 50 : ymax > 80 ? 20 : 10; ymax = Math.ceil(ymax / step) * step;
     function X(t) { return padL + (t / tmax) * w; } function Y(v) { return padT + h - (Math.min(v, ymax) / ymax) * h; }
     g.font = '10px JetBrains Mono, monospace'; g.textBaseline = 'middle';
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.fillStyle = '#6b769a'; g.lineWidth = 1; g.textAlign = 'right';
+    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.fillStyle = '#9aa6cc'; g.lineWidth = 1; g.textAlign = 'right';
     for (var v = 0; v <= ymax; v += step) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + w, Y(v)); g.stroke(); g.fillText(String(v), padL - 5, Y(v)); }
     g.textAlign = 'center'; g.textBaseline = 'top';
     var xs = tmax > 90 ? 30 : tmax > 40 ? 10 : 5;
@@ -324,7 +325,7 @@
     g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
     for (var i = 1; i < pts.length; i++) {
       var a = pts[i - 1], b = pts[i], r = ((a.wpm + b.wpm) / 2) / target;
-      g.strokeStyle = r >= 1 ? '#3ccf7a' : r >= 0.9 ? '#f0b429' : '#e5484d';
+      g.strokeStyle = r >= 1 ? '#3ccf7a' : r >= 0.9 ? '#f0b429' : '#f0707a';
       g.beginPath(); g.moveTo(X(a.t), Y(a.wpm)); g.lineTo(X(b.t), Y(b.wpm)); g.stroke();
     }
     // mistakes
@@ -503,8 +504,9 @@
     el.rAcc.textContent = st.accuracyDisplay() + '%';
     el.rCombo.textContent = f.bestCombo;
     var secs = st.activeMs / 1000;
-    el.rDetail.textContent = 'Target ' + s.opp.target + ' WPM · peak ' + Math.round(s.peakWpm) + ' WPM · ' + st.correct + ' correct / ' + st.attempts() + ' keystrokes · ' +
-      f.tally.landed + ' punches landed (' + Math.round(f.tally.dealt) + ' dmg) · ' + f.tally.taken + ' hits taken (' + Math.round(f.tally.received) + ' dmg) · ' + secs.toFixed(0) + 's typing';
+    var items = [['Target', s.opp.target + ' WPM'], ['Peak live', Math.round(s.peakWpm) + ' WPM'], ['Typing time', secs.toFixed(0) + 's'],
+      ['Punches landed', f.tally.landed], ['Hits taken', f.tally.taken], ['Keystrokes', st.correct + ' / ' + st.attempts()]];
+    el.rDetail.innerHTML = items.map(function (it) { return '<div><b>' + it[1] + '</b><span>' + it[0] + '</span></div>'; }).join('');
     showScreen('result');
     drawGraph(s);
     $('btn-rematch').focus();
