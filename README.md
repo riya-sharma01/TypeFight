@@ -48,18 +48,22 @@ Open `http://localhost:8080`, choose an opponent, and start typing.
 
 ## How the Combat System Works
 
-Every completed word represents one exchange.
+Every completed word represents one exchange between you and your opponent.
 
-\[
-r = \frac{\text{Your Live WPM}}{\text{Opponent's Target WPM}}
-\]
+Your performance is measured using a ratio:
 
-| Performance ratio | Combat outcome |
+**Performance Ratio (r) = Your Live WPM / Opponent's Target WPM**
+
+This ratio determines the outcome of each exchange:
+
+| Performance Ratio | Combat Outcome |
 |---|---|
-| \(r \geq 1.30\) | Strong punch with a clean word |
-| \(1.00 \leq r < 1.30\) | Jab or cross |
-| \(0.90 \leq r < 1.00\) | Guarded exchange |
-| \(r < 0.90\) | Opponent lands a hit |
+| `r >= 1.30` | Strong punch with a clean word |
+| `1.00 <= r < 1.30` | Jab or cross |
+| `0.90 <= r < 1.00` | Guarded exchange; neither fighter lands a hit |
+| `r < 0.90` | Opponent lands a hit; lower typing speed means harder hits |
+
+A higher performance ratio means you are typing faster relative to your opponent's target speed, giving you a better chance of landing stronger attacks.
 
 ### Damage Calculation
 
