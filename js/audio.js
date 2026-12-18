@@ -152,30 +152,9 @@
     }
   };
 
-  /** Crowd ambience: speech-like murmur (white noise through vowel formants, each wobbling at its own
-   *  syllable rate) plus a slow swell. Everything is tracked so stop() fully disconnects it. */
-  function startAmbience(boss) {
-    var c = unlock(); if (!c || ambience) return;
-    var len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    var mix = c.createGain(); mix.gain.value = 0;
-    var tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = boss ? 2200 : 3200;
-    var level = boss ? 0.16 : 0.13, nodes = [mix, tone], srcs = [];
-    [[420, 3.7, 0.7], [800, 5.3, 0.6], [1250, 7.1, 0.5], [1900, 4.3, 0.35], [2700, 8.9, 0.25], [650, 6.1, 0.5]].forEach(function (b) {
-      var src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = Math.random();
-      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = b[0]; bp.Q.value = 2.5;
-      var am = c.createGain(); am.gain.value = b[2] * 0.5;
-      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = b[1] * (0.85 + Math.random() * 0.3); lg.gain.value = b[2] * 0.5;
-      lfo.connect(lg); lg.connect(am.gain);
-      src.connect(bp); bp.connect(am); am.connect(mix);
-      src.start(); lfo.start(); srcs.push(src, lfo); nodes.push(bp, am, lg);
-    });
-    var swell = c.createOscillator(), sg = c.createGain(); swell.frequency.value = 0.13; sg.gain.value = level * 0.3;
-    swell.connect(sg); sg.connect(mix.gain); swell.start(); srcs.push(swell); nodes.push(sg);
-    mix.connect(tone); tone.connect(master);
-    mix.gain.linearRampToValueAtTime(level, c.currentTime + 1.5);
-    ambience = { g: mix, srcs: srcs, nodes: nodes, level: level };
-  }
+  /** Deliberately silent: any continuous noise bed (crowd, wind, hiss) was heard as a "whoosh".
+   *  The crowd is heard only through short reactions (cheer / boo / bell) tied to real events. */
+  function startAmbience() { unlock(); }
   function stopAmbience() {
     if (!ambience) return;
     var a = ambience; ambience = null;
@@ -187,15 +166,7 @@
       }, 700);
     } catch (e) { /* ignore */ }
   }
-  /** Brief crowd swell on big moments. */
-  function swell(amount) {
-    if (!ambience || !ctx) return;
-    var t = ctx.currentTime, base = ambience.g.gain.value;
-    ambience.g.gain.cancelScheduledValues(t);
-    ambience.g.gain.setValueAtTime(base, t);
-    ambience.g.gain.linearRampToValueAtTime(base + (amount || 0.05), t + 0.08);
-    ambience.g.gain.setTargetAtTime(ambience.level, t + 0.15, 0.5);
-  }
+  function swell() { /* no continuous bed to swell */ }
 
   function play(name, opts) {
     if (muted) return;
