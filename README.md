@@ -13,16 +13,16 @@ Choose an opponent, step into the ring, build combos, manage your stamina, and t
 ## Screenshots
 
 ### Real-time combat
-![TypeFight gameplay showing a strong hit](screenshots/gameplay-strong-hit.jpg)
+![TypeFight gameplay](screenshots/gameplay-strong-hit.jpg)
 
 ### Build combos
-![TypeFight gameplay showing a combo](screenshots/gameplay-combo.jpg)
+![TypeFight combo](screenshots/gameplay-combo.jpg)
 
 ### Accuracy matters
-![TypeFight gameplay showing a sloppy hit](screenshots/gameplay-sloppy-hit.jpg)
+![TypeFight accuracy](screenshots/gameplay-sloppy-hit.jpg)
 
 ### Fight results
-![TypeFight victory results screen](screenshots/victory-screen.jpg)
+![TypeFight victory](screenshots/victory-screen.jpg)
 
 ---
 
