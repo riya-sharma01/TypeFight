@@ -107,29 +107,41 @@
 
   <!-- SCREEN 3: RESULT -->
   <section class="screen" id="screen-result" aria-label="Result">
-    <div class="panel">
-      <div class="result-title" id="result-title">VICTORY</div>
-      <div class="result-sub" id="result-sub"></div>
-      <div class="result-body">
-        <div class="result-left">
-          <div class="result-stats">
-            <div class="stat"><div class="num" id="res-wpm">0</div><div class="lbl">Avg WPM</div></div>
-            <div class="stat"><div class="num" id="res-acc">0%</div><div class="lbl">Accuracy</div></div>
-            <div class="stat"><div class="num" id="res-combo">0</div><div class="lbl">Best Combo</div></div>
+    <canvas id="result-bg" aria-hidden="true"></canvas><div class="rs-shade" aria-hidden="true"></div>
+    <div class="rs-stage" id="rs-stage">
+      <div class="rs-head">
+        <div class="rs-eyebrow" id="rs-eyebrow"></div>
+        <div class="result-title" id="result-title">VICTORY</div>
+        <div class="rs-sub" id="result-sub"></div>
+      </div>
+      <div class="rs-card">
+        <div class="rs-left">
+          <div class="rs-hero">
+            <div class="rs-ring" id="rs-ring"><div><p><b id="res-acc">0%</b><span>ACCURACY</span></p></div></div>
+            <div><div class="rs-big"><span id="res-wpm">0</span><small>AVG WPM</small></div><span class="rs-delta" id="rs-delta"></span></div>
           </div>
-          <div class="result-grid" id="result-detail"></div>
+          <div class="rs-pair">
+            <div class="rs-tile"><b id="res-combo">0</b><span>Best combo</span></div>
+            <div class="rs-tile"><b id="res-peak">0</b><span>Peak live WPM</span></div>
+          </div>
+          <div class="rs-pair">
+            <div class="rs-tile"><b><i id="res-landed">0</i> <small>landed</small></b><span>Punches</span></div>
+            <div class="rs-tile"><b><i id="res-taken">0</i> <small>taken</small></b><span>Hits</span></div>
+          </div>
+          <div class="rs-insight" id="rs-insight" hidden></div>
         </div>
-        <div class="result-right">
-          <div class="perf" id="perf-box">
-            <div class="perf-title">Performance</div>
-            <canvas id="perf-graph" role="img" aria-label="Performance graph"></canvas>
-            <div class="perf-note" id="perf-note"></div>
+        <div class="rs-right" id="perf-box">
+          <div class="rs-rh"><h3>Performance</h3>
+            <div class="rs-legend"><span><i class="ln" id="lg-live"></i>Live WPM</span><span><i class="ln d amber"></i><em id="lg-target">Target</em></span><span><i class="ln d blue"></i><em id="lg-avg">Avg</em></span><span><i class="tick"></i>Mistake</span></div>
           </div>
+          <div class="rs-graph"><canvas id="perf-graph" role="img" aria-label="Performance graph"></canvas></div>
+          <div class="perf-note" id="perf-note"></div>
         </div>
       </div>
-      <div class="result-actions">
-        <button class="btn" id="btn-rematch" type="button">Rematch</button>
-        <button class="btn secondary" id="btn-roster" type="button">Choose Opponent</button>
+      <div class="rs-strip" id="result-detail"></div>
+      <div class="rs-btns">
+        <button class="rs-b1" id="btn-rematch" type="button">Rematch</button>
+        <button class="rs-b2" id="btn-roster" type="button">Choose Opponent</button>
       </div>
     </div>
   </section>

@@ -285,58 +285,83 @@
   }
 
 
-  // ------------------------------------------------------------ performance graph (real samples only)
-  var graphState = null;
-  function drawGraph(s) {
+  // ------------------------------------------------------------ result screen: layout scaling + performance graph
+  var rsScale = 1, rsState = null;
+  function fitResult() {
+    var st = $('rs-stage'); if (!st) return;
+    var mobile = window.innerWidth < 820;
+    st.classList.toggle('m', mobile);
+    if (mobile) { st.style.transform = ''; st.style.left = st.style.top = ''; rsScale = 1; return; }
+    rsScale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    st.style.transform = 'scale(' + rsScale + ')';
+    st.style.left = Math.round((window.innerWidth - 1600 * rsScale) / 2) + 'px';
+    st.style.top = Math.round((window.innerHeight - 900 * rsScale) / 2) + 'px';
+  }
+  /** Seconds spent under 90% of target pace (the zone where the opponent lands hits), from the real samples. */
+  function secondsBelowGuard(pts, target) {
+    var below = 0;
+    for (var i = 1; i < pts.length; i++) if (((pts[i - 1].wpm + pts[i].wpm) / 2) / target < 0.9) below += pts[i].t - pts[i - 1].t;
+    return Math.round(below);
+  }
+  function drawGraph(s, won) {
     var cv = $('perf-graph'), box = $('perf-box'); if (!cv) return;
-    graphState = s;
+    rsState = { s: s, won: won };
     var pts = s.samples.filter(function (p) { return p.t >= 3; });   // the live reading needs ~3s to settle
-    var st = s.stats;
+    var st = s.stats, target = s.opp.target, avg = st.averageWPM();
     var empty = pts.length < 2;
     box.classList.toggle('empty', empty);
     $('perf-note').textContent = empty ? 'Fight too short for a graph.' : '';
-    cv.setAttribute('aria-label', empty ? 'No performance data' : 'Live WPM over the fight; average ' + Math.round(st.averageWPM()) + ', target ' + s.opp.target);
+    cv.setAttribute('aria-label', empty ? 'No performance data' : 'Live WPM over the fight; average ' + Math.round(avg) + ', target ' + target);
     if (empty) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1), cssW = cv.clientWidth || 420, cssH = cv.clientHeight || 150;
-    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
-    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cssW, cssH);
-    var padL = 34, padR = 8, padT = 10, padB = 20, w = cssW - padL - padR, h = cssH - padT - padB;
-    var tmax = Math.max(pts[pts.length - 1].t, 5), target = s.opp.target, avg = st.averageWPM();
-    var peak = 0; pts.forEach(function (p) { if (p.wpm > peak) peak = p.wpm; });
-    var ymax = Math.max(target * 1.3, peak * 1.1, avg * 1.1, 20);
-    var step = ymax > 160 ? 50 : ymax > 80 ? 20 : 10; ymax = Math.ceil(ymax / step) * step;
-    function X(t) { return padL + (t / tmax) * w; } function Y(v) { return padT + h - (Math.min(v, ymax) / ymax) * h; }
-    g.font = '10px JetBrains Mono, monospace'; g.textBaseline = 'middle';
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.fillStyle = '#9aa6cc'; g.lineWidth = 1; g.textAlign = 'right';
-    for (var v = 0; v <= ymax; v += step) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + w, Y(v)); g.stroke(); g.fillText(String(v), padL - 5, Y(v)); }
-    g.textAlign = 'center'; g.textBaseline = 'top';
-    var xs = tmax > 90 ? 30 : tmax > 40 ? 10 : 5;
-    for (var x = 0; x <= tmax; x += xs) g.fillText(x + 's', X(x), padT + h + 5);
-    // area under the line
-    g.beginPath(); g.moveTo(X(pts[0].t), Y(0));
-    pts.forEach(function (p) { g.lineTo(X(p.t), Y(p.wpm)); });
-    g.lineTo(X(pts[pts.length - 1].t), Y(0)); g.closePath(); g.fillStyle = 'rgba(80,140,255,0.10)'; g.fill();
-    // target + average reference lines
-    g.setLineDash([5, 4]); g.lineWidth = 1.5;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), k = dpr * Math.max(rsScale, 0.3);
+    var cssW = cv.clientWidth || 640, cssH = cv.clientHeight || 250;
+    cv.width = Math.round(cssW * k); cv.height = Math.round(cssH * k);
+    var g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cssW, cssH);
+    var padL = 38, padR = 10, padT = 14, padB = 26, w = cssW - padL - padR, h = cssH - padT - padB;
+    var tmax = Math.max(pts[pts.length - 1].t, 5), peak = 0;
+    pts.forEach(function (p) { if (p.wpm > peak) peak = p.wpm; });
+    var ymax = Math.max(target * 1.3, peak * 1.1, avg * 1.1, 20), step = ymax > 160 ? 50 : 20;
+    ymax = Math.ceil(ymax / step) * step;
+    function X(t) { return padL + ((t - 3) / Math.max(1, tmax - 3)) * w; } function Y(v) { return padT + h - (Math.min(v, ymax) / ymax) * h; }
+    var live = won ? '#3ccf7a' : '#f0707a';
+    g.font = '11px JetBrains Mono, monospace'; g.fillStyle = '#8d9bc4'; g.lineWidth = 1;
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (var v = 0; v <= ymax; v += step) { g.strokeStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + w, Y(v)); g.stroke(); g.fillText(String(v), padL - 8, Y(v)); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    var xs = tmax > 120 ? 30 : 10;
+    for (var x = xs; x <= tmax; x += xs) g.fillText(x + 's', X(x), cssH - 6);
+    if (!won) {                                              // shaded "getting hit" zone below 0.9x target
+      g.fillStyle = 'rgba(240,112,122,0.07)'; g.fillRect(padL, Y(target * 0.9), w, Y(0) - Y(target * 0.9));
+    }
+    var grad = g.createLinearGradient(0, padT, 0, padT + h);
+    grad.addColorStop(0, won ? 'rgba(60,207,122,0.28)' : 'rgba(240,112,122,0.16)'); grad.addColorStop(1, won ? 'rgba(60,207,122,0)' : 'rgba(240,112,122,0)');
+    g.beginPath(); g.moveTo(X(pts[0].t), Y(0)); pts.forEach(function (p) { g.lineTo(X(p.t), Y(p.wpm)); });
+    g.lineTo(X(pts[pts.length - 1].t), Y(0)); g.closePath(); g.fillStyle = grad; g.fill();
+    g.setLineDash([6, 5]); g.lineWidth = 1.6;
     g.strokeStyle = '#f0b429'; g.beginPath(); g.moveTo(padL, Y(target)); g.lineTo(padL + w, Y(target)); g.stroke();
     g.strokeStyle = '#9fb4ff'; g.beginPath(); g.moveTo(padL, Y(avg)); g.lineTo(padL + w, Y(avg)); g.stroke();
-    g.setLineDash([]);
-    // WPM line: green while at/above target (you are punching), red when under 0.9x (you are being hit), amber in between
-    g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
-    for (var i = 1; i < pts.length; i++) {
-      var a = pts[i - 1], b = pts[i], r = ((a.wpm + b.wpm) / 2) / target;
-      g.strokeStyle = r >= 1 ? '#3ccf7a' : r >= 0.9 ? '#f0b429' : '#f0707a';
-      g.beginPath(); g.moveTo(X(a.t), Y(a.wpm)); g.lineTo(X(b.t), Y(b.wpm)); g.stroke();
+    g.setLineDash([]); g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round';
+    if (won) {
+      g.strokeStyle = live; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(X(p.t), Y(p.wpm)); else g.moveTo(X(p.t), Y(p.wpm)); }); g.stroke();
+    } else {                                                 // defeat: colour by pace (green punching / amber guarding / red getting hit)
+      for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i], r = ((a.wpm + b.wpm) / 2) / target;
+        g.strokeStyle = r >= 1 ? '#3ccf7a' : r >= 0.9 ? '#f0b429' : '#f0707a';
+        g.beginPath(); g.moveTo(X(a.t), Y(a.wpm)); g.lineTo(X(b.t), Y(b.wpm)); g.stroke();
+      }
+      g.font = '10px JetBrains Mono, monospace'; g.fillStyle = 'rgba(240,112,122,0.85)'; g.textAlign = 'left';
+      if (typeof g.letterSpacing === 'string') g.letterSpacing = '2px';
+      g.fillText('GETTING HIT', padL + 6, Y(target * 0.9) + 16);
+      if (typeof g.letterSpacing === 'string') g.letterSpacing = '0px';
     }
-    // mistakes
-    g.strokeStyle = 'rgba(229,72,77,0.85)'; g.lineWidth = 1.5;
-    s.mistakes.forEach(function (t) { if (t <= tmax) { g.beginPath(); g.moveTo(X(t), padT + h); g.lineTo(X(t), padT + h - 7); g.stroke(); } });
-    // labels
-    g.textAlign = 'right'; g.textBaseline = 'bottom'; g.font = '9px JetBrains Mono, monospace';
-    g.fillStyle = '#f0b429'; g.fillText('target ' + target, padL + w, Y(target) - 2);
-    g.fillStyle = '#9fb4ff'; g.fillText('avg ' + Math.round(avg), padL + w, Y(avg) - 2 + (Math.abs(Y(avg) - Y(target)) < 11 ? 22 : 0));
+    g.strokeStyle = '#f0707a'; g.lineWidth = 2;               // mistakes
+    s.mistakes.forEach(function (t) { if (t >= 3 && t <= tmax) { g.beginPath(); g.moveTo(X(t), Y(0)); g.lineTo(X(t), Y(0) - 9); g.stroke(); } });
+    var last = pts[pts.length - 1];
+    g.fillStyle = live; g.strokeStyle = '#0d1431'; g.lineWidth = 2; g.beginPath(); g.arc(X(last.t), Y(last.wpm), 5, 0, 6.2832); g.fill(); g.stroke();
   }
-  window.addEventListener('resize', function () { if (graphState && screens.result.classList.contains('active')) drawGraph(graphState); });
+  window.addEventListener('resize', function () {
+    if (rsState && screens.result.classList.contains('active')) { fitResult(); drawGraph(rsState.s, rsState.won); }
+  });
 
   // ------------------------------------------------------------ victory celebration (confetti + fireworks, canvas overlay)
   var celeb = { raf: 0, parts: [], t: 0, last: 0, bursts: 0, boss: false };
@@ -542,24 +567,47 @@
     s.after(bossDown ? 5200 : (s.boss ? 3800 : 3000), function () { showResult(); });
   }
 
+  function titleCase(n) { return n.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
   function showResult() {
     var s = session; if (!s || s.phase === 'result') return;
     if (!s.fight.over) return;
     s.phase = 'result';
     s.timers.concat(s.introTimers).forEach(clearTimeout); s.timers.length = 0;
     arena.onFrame = null; arena.stop(); Audio.stopAmbience(); el.input.blur();
-    var f = s.fight, st = s.stats, won = f.winner === 'player';
+    var f = s.fight, st = s.stats, won = f.winner === 'player', opp = s.opp;
+
+    // blurred backdrop = the last real frame of the fight
+    var bg = $('result-bg'), ac = arena.canvas;
+    bg.width = ac.width; bg.height = ac.height; bg.getContext('2d').drawImage(ac, 0, 0);
+    screens.result.classList.toggle('lose', !won); screens.result.classList.toggle('win', won);
+
+    var secs = Math.round(st.activeMs / 1000), avg = st.averageWPM(), acc = st.accuracyDisplay();
     el.rTitle.textContent = won ? 'VICTORY' : 'DEFEAT'; el.rTitle.className = 'result-title ' + (won ? 'win' : 'lose');
-    el.rSub.textContent = won ? (s.boss ? 'The ' + s.opp.name.toLowerCase() + ' is down. Legendary.' : 'You knocked out ' + s.opp.name + '.') : s.opp.name + ' got the better of you this time.';
-    el.rWpm.textContent = Math.round(st.averageWPM());
-    el.rAcc.textContent = st.accuracyDisplay() + '%';
+    $('rs-eyebrow').textContent = (won ? 'Knockout' : 'Knocked out') + ' · ' + opp.rank;
+    $('result-sub').innerHTML = won ? 'You knocked out <b>' + opp.name + '</b> in ' + secs + ' seconds' : '<b>' + opp.name + '</b> stopped you after ' + secs + ' seconds';
+    el.rWpm.textContent = Math.round(avg);
+    el.rAcc.textContent = acc + '%';
     el.rCombo.textContent = f.bestCombo;
-    var secs = st.activeMs / 1000;
-    var items = [['Target', s.opp.target + ' WPM'], ['Peak live', Math.round(s.peakWpm) + ' WPM'], ['Typing time', secs.toFixed(0) + 's'],
-      ['Punches landed', f.tally.landed], ['Hits taken', f.tally.taken], ['Keystrokes', st.correct + ' / ' + st.attempts()]];
-    el.rDetail.innerHTML = items.map(function (it) { return '<div><b>' + it[1] + '</b><span>' + it[0] + '</span></div>'; }).join('');
+    $('res-peak').textContent = Math.round(s.peakWpm);
+    $('res-landed').textContent = f.tally.landed; $('res-taken').textContent = f.tally.taken;
+    var ringCol = won ? '#3ccf7a' : '#ef5b63';
+    $('rs-ring').style.background = 'conic-gradient(' + ringCol + ' 0 ' + acc + '%, rgba(255,255,255,.09) ' + acc + '% 100%)';
+    var pct = Math.round((avg / opp.target - 1) * 100), sign = pct >= 0 ? '+' : '\u2212';
+    $('rs-delta').textContent = sign + Math.abs(pct) + '% vs target ' + opp.target;
+    $('lg-target').textContent = 'Target ' + opp.target; $('lg-avg').textContent = 'Avg ' + Math.round(avg);
+    var diff = Math.round(avg - opp.target);
+    var items = [[st.correct + ' / ' + st.attempts(), 'Keystrokes'], [secs + 's', 'Typing time'], [opp.target + ' WPM', 'Target'],
+      [(diff >= 0 ? '+' : '\u2212') + Math.abs(diff), won ? 'Over target' : 'Vs target'], [st.incorrect, 'Mistakes'], [titleCase(opp.name), 'Opponent']];
+    el.rDetail.innerHTML = items.map(function (it) { return '<div><b>' + it[0] + '</b><span>' + it[1] + '</span></div>'; }).join('');
+
+    var pts = s.samples.filter(function (p) { return p.t >= 3; }), ins = $('rs-insight');
+    var below = secondsBelowGuard(pts, opp.target);
+    ins.hidden = true;
+    if (!won && below >= 1) { ins.hidden = false; ins.innerHTML = '<em>WHERE IT SLIPPED</em><br>You spent <b>' + below + 's</b> under 90% of target pace \u2014 the zone where the opponent lands hits.'; }
+    else if (!won && acc < 90) { ins.hidden = false; ins.innerHTML = '<em>WHERE IT SLIPPED</em><br>Accuracy was <b>' + acc + '%</b>. Every mistake breaks your combo, drains stamina and cuts your damage.'; }
+
     showScreen('result');
-    drawGraph(s);
+    fitResult(); drawGraph(s, won);
     if (won) startCelebration(s.boss);
     $('btn-rematch').focus({ preventScroll: true });
   }
